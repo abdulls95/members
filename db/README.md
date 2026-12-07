@@ -32,7 +32,7 @@ The queue is currently not consumed by a deployed worker. A `QUEUED` job does no
 
 ## Apply and test
 
-Apply migration `0000_supabase_roles.sql` first when the roles do not exist, then `0001_initial.sql` through `0009_private_tenant.sql` in numeric order using a migration-owner account. Database passwords must be provisioned separately in a secret manager. Never run migrations with the runtime role.
+Apply migration `0000_supabase_roles.sql` first when the roles do not exist, then `0001_initial.sql` through `0010_resource_profiles_rls.sql` in numeric order using a migration-owner account. Database passwords must be provisioned separately in a secret manager. Never run migrations with the runtime role.
 
 CI applies all migrations to an ephemeral PostgreSQL 16 instance and tests tenant isolation, user-scoped membership/project/ticket/job visibility, worker-only queue access, append-only audit/usage records, and authenticated API behavior.
 
