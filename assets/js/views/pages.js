@@ -32,7 +32,7 @@ export const home = {
 
 // ---------- Dashboard ----------
 export const dashboard = {
-  render: () => html`${getAccessStatus() === 'owner' ? raw(html`<a class="btn primary" href="#/devices">${t('nav.devices')}</a>`) : ''}${raw(pageHead('dash.title', 'dash.sub', 'preview'))}${previewNotice()}
+  render: () => html`${raw(pageHead('dash.title', 'dash.sub', 'preview'))}${previewNotice()}
     <div class="grid g4">${['envs', 'cpu', 'storage', 'tools'].map((k) => raw(html`
       <div class="card stat"><div class="v">—</div><div class="k">${t('dash.' + k)}</div></div>`))}</div>
     <div class="card mt-14"><h3>${t('dash.activity')}</h3><div class="empty">${t('dash.noData')}</div></div>`,
@@ -183,7 +183,7 @@ export const signin = {
         <label class="meta block" for="signin-email">${t('auth.email')}</label>
         <input id="signin-email" class="input w-full" type="email" required autocomplete="email" inputmode="email" maxlength="254" spellcheck="false">
         <label class="meta block mt-10" for="signin-password">${t('auth.password')}</label>
-        <input id="signin-password" class="input w-full" type="password" required minlength="12" maxlength="128" autocomplete="current-password">
+        <input id="signin-password" class="input w-full" type="password" required maxlength="128" autocomplete="current-password">
         <p class="meta mt-8" id="password-help" hidden>${t('auth.passwordRules')}</p>
         <button class="btn primary w-full mt-14" id="password-submit" type="submit">${t('auth.login')}</button>
       </form>
