@@ -2,7 +2,7 @@ import {sources,collect,jpegInfo,directory} from './sources.js';
 import * as auth from './auth-client.js';
 import * as access from './access-client.js';
 import {AUTH} from './auth-config.js';
-import {esc as e,handle,domain,link,hash} from './utils.js';
+import {suggest,digestNotes,esc as e,handle,domain,link,hash} from './utils.js';
 let ar=localStorage.getItem('osintar.lang')!=='en', serial=0, cleanup=()=>{}, activeId='';
 const t=(a,b)=>ar?a:b, $=id=>document.getElementById(id), root=$('root');
 const nav=(path,text)=>'<a class="'+(route()===path?'on':'')+'" href="#'+path+'">'+e(text)+'</a>';
@@ -72,8 +72,17 @@ const tools=()=>[
  ['news',t('الأخبار','News'),t('مقارنة المصادر وتدقيق الادعاءات','Compare coverage and fact checks'),'M4 3h16v18H4zM8 8h8M8 12h8M8 16h5'],
  ['org',t('شركات وأماكن','Companies & places'),t('سجلات عامة وخرائط','Public records and maps'),'M4 21V4h11v17M15 10h5v11M2 21h20M8 8h3M8 12h3M8 16h3']
 ];
+let pendingSearch;
 function home(){
- root.innerHTML='<div class="hero"><small>OSINTAR / RESEARCH</small><h1>'+t('وش تبي تتحقّق منه؟','What are you checking?')+'</h1><p>'+t('اختر نوع البحث. راجع المصدر قبل اعتماد أي نتيجة.','Select a tool. Verify each source before drawing conclusions.')+'</p><a href="#cases" class="button primary">＋ '+t('ملف تحقيق','Case file')+'</a> <a class="button" href="#directory">'+t('دليل المصادر','Source directory')+' · '+directory.length+'</a></div><div class="grid">'+tools().map(([id,label,desc,path],i)=>'<a href="#'+id+'" class="tile"><small>0'+(i+1)+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="'+path+'"/></svg></small><h2>'+label+'</h2><p>'+desc+'</p></a>').join('')+'</div>';
+ root.innerHTML='<div class="hero"><small>OSINTAR / RESEARCH</small><h1>'+t('وش تبي تتحقّق منه؟','What are you checking?')+'</h1><p>'+t('اختر نوع البحث. راجع المصدر قبل اعتماد أي نتيجة.','Select a tool. Verify each source before drawing conclusions.')+'</p><form id="quick" class="row"><input id="term" dir="auto" required maxlength="1500" placeholder="'+t('يوزر، بريد، رابط، خبر أو اسم شركة','Username, email, URL, claim or company')+'"><select id="intent" aria-label="Search type">'+tools().filter(r=>r[0]!=='media').map(([key,title])=>'<option value="'+key+'">'+title+'</option>').join('')+'</select>'+submit(t('متابعة','Continue'))+'</form><p class="hint">'+t('راجع المصدر في الخطوة التالية قبل إرسال البحث.','Review the source before submitting.')+'</p><a href="#cases" class="button primary">＋ '+t('ملف تحقيق','Case file')+'</a> <a class="button" href="#directory">'+t('دليل المصادر','Source directory')+' · '+directory.length+'</a></div><div class="grid">'+tools().map(([id,label,desc,path],i)=>'<a href="#'+id+'" class="tile"><small>0'+(i+1)+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="'+path+'"/></svg></small><h2>'+label+'</h2><p>'+desc+'</p></a>').join('')+'</div>';
+ $('term').oninput=()=>{$('intent').value=suggest($('term').value)};
+ bind('quick',()=>{
+  const key=$('intent').value;
+  let val=$('term').value.trim();
+  if(!val)return;
+  if(key==='link'&&!/^https?:\/\//i.test(val))val='https://'+val;
+  pendingSearch={key,val};go(key);
+ },true);
 }
 const query=encodeURIComponent;
 async function lookup(url){
@@ -92,6 +101,8 @@ function tool([id,label]){
  };
  const hint={user:'@username',email:'name@example.com',link:'https://example.org',news:t('نص الخبر','Claim'),org:t('اسم أو عنوان عام','Business or landmark')};
  root.innerHTML='<section class="panel">'+nav('home',t('‹ أدوات البحث','‹ All tools'))+'<h1>'+label+'</h1><p>'+info[id]+'</p><form class="row" id="search"><input id="value" required aria-label="'+label+'" '+(id==='media'?'type="file" accept="image/*,video/*"':'maxlength="1500" dir="auto" placeholder="'+hint[id]+'"')+'>'+submit(t('بحث وفحص','Search'))+'</form>'+notice+'</section><div id="result"></div>';
+ if(pendingSearch?.key===id)$('value').value=pendingSearch.val;
+ pendingSearch=null;
  let blob;
  cleanup=()=>{if(blob)URL.revokeObjectURL(blob)};
  bind('search',async()=>{
@@ -211,7 +222,7 @@ function render(){
  document.documentElement.dir=ar?'rtl':'ltr';document.documentElement.lang=ar?'ar':'en';$('lang').textContent=ar?'EN':'عربي';
  const s=access.getAccessStatus(),owner=s==='owner',allowed=auth.isSignedIn()&&(owner||s==='approved');
  $('nav').innerHTML=(allowed?nav('home',t('البحث','Research')) +nav('directory',t('الدليل','Directory'))+nav('cases',t('تحقيقاتي','Cases')):'')+(auth.isSignedIn()?nav('account',t('حسابي','Account')):'');
- if(!auth.isSignedIn())return login();
+ if(!auth.isSignedIn()){pendingSearch=null;return login();}
  if(!allowed||route()==='account')return account(owner,allowed);
  if(route()==='directory')return library();
  if(route()==='cases')return cases().catch(error);
@@ -281,6 +292,28 @@ function analysis(file){
 function reportActions(file){
  $('files').querySelector('.hero').insertAdjacentHTML('afterend',analysis(file)+'<div class="row panel noprint"><input id="searchnotes" type="search" placeholder="'+t('بحث في النتائج والمصادر','Search findings and sources')+'">'+button('json','JSON ↓')+button('rename',t('تغيير العنوان','Rename'))+'</div>');
  const cards=[...root.querySelectorAll('article.edge')];
+ const digest=digestNotes(file.entries);
+ if(digest.length){
+  const brief=document.createElement('section');brief.className='panel';
+  brief.innerHTML='<h2>'+t('مقتطفات التحقيق','Case excerpts')+'</h2><p>'+t('آخر ست نتائج مختلفة غير مستبعدة، بحالة التحقق التي سجّلتها.','Up to six recent distinct findings with your review status, excluding dismissed items.')+'</p>'+digest.map(d=>'<p><span>'+e(d.level)+'</span> · '+e(d.line)+'</p>').join('');
+  $('files').querySelector('.hero').after(brief);
+  if('Summarizer' in window){
+   const action=document.createElement('button');action.className='noprint';action.textContent=t('تلخيص بالذكاء الاصطناعي على الجهاز','On-device AI summary');
+   const answer=document.createElement('pre');brief.append(action,answer);
+   action.onclick=async()=>{
+    action.disabled=true;
+    const opts={type:'key-points',format:'plain-text',length:'short',outputLanguage:ar?'ar':'en'};
+    let model;
+    try{
+     if(await window.Summarizer.availability(opts)!=='available')throw Error();
+     model=await window.Summarizer.create(opts);
+     const summary=await model.summarize(digest.map(x=>x.level+' — '+x.line).join('\n'));
+     answer.textContent=t('ملخّص آلي يحتاج مراجعة','AI summary, review required')+'\n'+summary;
+    }catch{answer.textContent=t('التلخيص غير متاح لهذه اللغة أو على هذا الجهاز.','On-device summarization unavailable for this device or language.')}
+    finally{model?.destroy();action.disabled=false}
+   };
+  }
+ }
  $('searchnotes').oninput=()=>cards.forEach(c=>c.classList.toggle('filtered',!c.textContent.toLowerCase().includes($('searchnotes').value.trim().toLowerCase())));
  root.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{const c=$('proof'+b.dataset.ref);c.classList.remove('filtered');c.scrollIntoView({block:'center'});});
  bind('json',()=>{const a=document.createElement('a');a.download='osintar-report.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({title:file.title,updated:file.updated_at,entries:file.entries},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)});

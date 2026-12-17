@@ -46,14 +46,18 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
         };
         const id=x=>document.getElementById(x);
         async function run(){
-          location.hash='#user';
+          location.hash='#home';
           await import('./os.js');
           await wait(()=>id('enter'));
           id('mail').value='test@example.org';
           id('pw').value='example-test';
           id('enter').click();
+          await wait(()=>id('term'));
+          id('term').value='@octocat';
+          id('term').dispatchEvent(new Event('input'));
+          id('quick').requestSubmit();
           await wait(()=>id('value'));
-          id('value').value='octocat';
+          if(id('value').value!=='@octocat')throw Error('Search routing');
           id('search').requestSubmit();
           await wait(()=>id('newtitle'));
           if(!id('result').innerText.includes('Detroit'))throw Error('Location missing');

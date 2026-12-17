@@ -33,3 +33,9 @@ test('ignores links from an unexpected archive host',async()=>{
  const [wayback]=sources('link','https://example.com',true);
  assert.equal((await collect(wayback,async()=>({archived_snapshots:{closest:{available:true,url:'https://example.org'}}}))).state,'unavailable');
 });
+import {suggest,digestNotes} from '../utils.js';
+test('input type suggestions, deduplication and exclusions',()=>{
+ assert.equal(suggest('name@example.org'),'email');assert.equal(suggest('@example'),'user');
+ assert.equal(suggest('example.org'),'link');assert.equal(suggest('fact check'),'news');
+ assert.equal(digestNotes([{body:'One'},{body:'one'},{body:'two',level:'مستبعد'}]).length,1);
+});
