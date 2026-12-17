@@ -29,6 +29,10 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
         window.fetch=async (url,options)=>{
           const s=String(url);
           if(s.includes('/token')) return Response.json({access_token:'fixture'});
+          if(s.includes('public.api.bsky.app'))return Response.json({handle:'octocat.bsky.social',displayName:'Blue test'});
+          if(s.includes('hacker-news.'))return Response.json(null);
+          if(s.includes('wikidata.org'))return Response.json({search:[{id:'Q1',label:'Test city'}]});
+          if(s.includes('geocoding-api.'))return Response.json({results:[]});
           if(s.includes('api.github.com'))return Response.json({login:'octocat',location:'Detroit',created_at:'2024-01-01',public_repos:5});
           if(s.includes('/user')) return Response.json({id:'fixture',email:'test@example.org'});
           if(s.includes('/account_approvals'))return Response.json([{status:'owner'}]);
@@ -53,6 +57,7 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
           id('search').requestSubmit();
           await wait(()=>id('newtitle'));
           if(!id('result').innerText.includes('Detroit'))throw Error('Location missing');
+          await wait(()=>id('result').innerText.includes('Blue test'));
           id('newtitle').value='First case';
           id('entry').requestSubmit();
           await wait(()=>id('proof1'));
@@ -62,6 +67,14 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
           id('value').value='foo@example.org';
           id('search').requestSubmit();
           await wait(()=>id('result').innerText.includes('mx.example.org'));
+          location.hash='#directory';
+          await wait(()=>id('resources'));
+          if(id('resources').children.length!==25)throw Error('Directory');
+          location.hash='#org';
+          await wait(()=>id('search'));
+          id('value').value='Detroit';
+          id('search').requestSubmit();
+          await wait(()=>id('result').innerText.includes('Test city'));
           id('lang').click();
           if(document.documentElement.dir!=='ltr')throw Error('Language');
           return 'ok';

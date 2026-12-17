@@ -1,3 +1,4 @@
+import {sources,collect,jpegInfo,directory} from './sources.js';
 import * as auth from './auth-client.js';
 import * as access from './access-client.js';
 import {AUTH} from './auth-config.js';
@@ -72,7 +73,7 @@ const tools=()=>[
  ['org',t('شركات وأماكن','Companies & places'),t('سجلات عامة وخرائط','Public records and maps'),'M4 21V4h11v17M15 10h5v11M2 21h20M8 8h3M8 12h3M8 16h3']
 ];
 function home(){
- root.innerHTML='<div class="hero"><small>OSINTAR / RESEARCH</small><h1>'+t('وش تبي تتحقّق منه؟','What are you checking?')+'</h1><p>'+t('اختر نوع البحث. راجع المصدر قبل اعتماد أي نتيجة.','Select a tool. Verify each source before drawing conclusions.')+'</p><a href="#cases" class="button primary">＋ '+t('ملف تحقيق','Case file')+'</a></div><div class="grid">'+tools().map(([id,label,desc,path],i)=>'<a href="#'+id+'" class="tile"><small>0'+(i+1)+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="'+path+'"/></svg></small><h2>'+label+'</h2><p>'+desc+'</p></a>').join('')+'</div>';
+ root.innerHTML='<div class="hero"><small>OSINTAR / RESEARCH</small><h1>'+t('وش تبي تتحقّق منه؟','What are you checking?')+'</h1><p>'+t('اختر نوع البحث. راجع المصدر قبل اعتماد أي نتيجة.','Select a tool. Verify each source before drawing conclusions.')+'</p><a href="#cases" class="button primary">＋ '+t('ملف تحقيق','Case file')+'</a> <a class="button" href="#directory">'+t('دليل المصادر','Source directory')+' · '+directory.length+'</a></div><div class="grid">'+tools().map(([id,label,desc,path],i)=>'<a href="#'+id+'" class="tile"><small>0'+(i+1)+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="'+path+'"/></svg></small><h2>'+label+'</h2><p>'+desc+'</p></a>').join('')+'</div>';
 }
 const query=encodeURIComponent;
 async function lookup(url){
@@ -82,15 +83,15 @@ async function lookup(url){
 }
 function tool([id,label]){
  const info={
- user:t('يُرسل الاسم إلى GitHub لقراءة الملف العام. روابط المنصات الأخرى احتمالات فقط.','Sends the handle to GitHub for public data. Other profiles are unverified.'),
+ user:t('نبحث عن الاسم في GitHub وBluesky وHacker News بحسب تنسيقه. روابط المنصات الأخرى احتمالات فقط.','Sends compatible handles to GitHub, Bluesky and Hacker News. Other profiles are unverified.'),
  email:t('نرسل النطاق بعد @ فقط إلى Google DNS. لا نرسل عنوان البريد كاملًا.','Only the domain after @ goes to Google DNS.'),
  link:t('فحص محلي دون زيارة الرابط. لا يضمن سلامة الموقع.','Local analysis without visiting the site. Does not guarantee safety.'),
  media:t('معالجة محلية حتى 64 ميجابايت. نحفظ وصف النتيجة فقط عند اختيارك.','Local processing up to 64 MiB. Save only the result description.'),
- news:t('اختر الخدمة التي تريد إرسال عبارة البحث لها بعد تجهيز الروابط.','Choose where to send your search after preparing links.'),
- org:t('ابحث عن اسم شركة أو معلم عام، ثم اختر مصدرًا.','Enter a business or public landmark and choose a source.')
+ news:t('ترسل عبارة البحث إلى ويكي الأخبار وويكيبيديا. راجع التاريخ والمصادر الأصلية.','Searches Wikinews and Wikipedia. Verify against primary sources.'),
+ org:t('البحث عن شركات أو أماكن عامة يرسل العبارة إلى Wikidata وOpen-Meteo.','Search public businesses or places via Wikidata and Open-Meteo.')
  };
  const hint={user:'@username',email:'name@example.com',link:'https://example.org',news:t('نص الخبر','Claim'),org:t('اسم أو عنوان عام','Business or landmark')};
- root.innerHTML='<section class="panel">'+nav('home',t('‹ أدوات البحث','‹ All tools'))+'<h1>'+label+'</h1><p>'+info[id]+'</p><form class="row" id="search"><input id="value" required aria-label="'+label+'" '+(id==='media'?'type="file" accept="image/*,video/*"':'maxlength="1500" dir="auto" placeholder="'+hint[id]+'"')+'>'+submit(['org','news'].includes(id)?t('تجهيز الروابط','Prepare links'):t('فحص','Inspect'))+'</form>'+notice+'</section><div id="result"></div>';
+ root.innerHTML='<section class="panel">'+nav('home',t('‹ أدوات البحث','‹ All tools'))+'<h1>'+label+'</h1><p>'+info[id]+'</p><form class="row" id="search"><input id="value" required aria-label="'+label+'" '+(id==='media'?'type="file" accept="image/*,video/*"':'maxlength="1500" dir="auto" placeholder="'+hint[id]+'"')+'>'+submit(t('بحث وفحص','Search'))+'</form>'+notice+'</section><div id="result"></div>';
  let blob;
  cleanup=()=>{if(blob)URL.revokeObjectURL(blob)};
  bind('search',async()=>{
@@ -131,9 +132,10 @@ function tool([id,label]){
  media=document.createElement(video?'video':'img');if(blob)URL.revokeObjectURL(blob);blob=URL.createObjectURL(f);
  if(video){media.controls=true;media.playsInline=true}
  const ready=new Promise(resolve=>{media[video?'onloadedmetadata':'onload']=()=>resolve(true);media.onerror=()=>resolve(false);setTimeout(()=>resolve(false),6000)});
- media.src=blob;const digest=await hash(await f.arrayBuffer());const ok=await ready;
+ media.src=blob;const buffer=await f.arrayBuffer();const digest=await hash(buffer);const meta=jpegInfo(buffer);const ok=await ready;
  title+=' · '+f.name;
  body=f.type+' · '+f.size+' B\n'+(ok?(video?media.videoWidth+' × '+media.videoHeight+' · '+media.duration.toFixed(1)+' s':media.naturalWidth+' × '+media.naturalHeight):t('المعاينة غير مدعومة','Preview unsupported'))+'\nSHA-256\n'+digest;
+ if(f.type==='image/jpeg'){const labels={make:t('الصانع','Make'),model:t('الطراز','Model'),software:t('البرنامج','Software'),taken:t('وقت الالتقاط','Capture time'),modified:t('التعديل','Modified')};body+='\n\nEXIF\n'+(Object.entries(meta).map(([k,v])=>labels[k]+' · '+v).join('\n')||t('لا توجد حقول مدعومة','No supported fields'));}
  extra=t('البصمة لمقارنة النسخ. البحث العكسي يتطلب رفع الصورة بنفسك للخدمة الخارجية.','Hashes compare copies. Reverse search requires a separate upload to the provider.');
  links=[out('https://images.google.com/','Google Images'),out('https://tineye.com/','TinEye')];
  if(!ok)media=null;
@@ -151,6 +153,12 @@ function tool([id,label]){
  const c=document.createElement('canvas');c.width=media.videoWidth;c.height=media.videoHeight;c.getContext('2d').drawImage(media,0,0);
  const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',0.93);a.download='frame.jpg';a.click()};
  }}
+ const moreHost=document.createElement('div');
+ box.querySelector('article').after(moreHost);
+ if(id==='link'){
+  moreHost.innerHTML=button('archive',t('إرسال اسم المضيف فقط لفحص أرشيف الإنترنت','Send hostname only to check Internet Archive'));
+  bind('archive',()=>{moreHost.replaceChildren();more(moreHost,sources(id,url,ar))});
+ }else more(moreHost,sources(id,id==='user'?handle(value):value,ar));
  await editor($('save'),{body:title+'\n'+body,url});
  },true);
 }
@@ -158,7 +166,7 @@ async function editor(host,seed={},existing){
  const rows=existing?[existing]:await db();
  if(!host.isConnected)return;
  host.innerHTML='<form id="entry"><h3>'+t('توثيق النتيجة','Document finding')+'</h3>'+(!existing?'<select id="target" aria-label="Case"><option value="">＋ '+t('تحقيق جديد','New case')+'</option>'+rows.map(r=>'<option value="'+e(r.id)+'" '+(r.id===activeId?'selected':'')+'>'+e(r.title)+'</option>').join('')+'</select>'+field('newtitle',t('اسم التحقيق','Case name'),'text','required maxlength="100"'):'')+field('source',t('رابط المصدر','Source URL'),'url','dir="ltr" maxlength="1800"')+'<label>'+t('النتيجة وملاحظاتك','Finding and notes')+'<textarea id="text" required maxlength="10000" rows="4" dir="auto">'+e(seed.body)+'</textarea></label>'+field('group',t('وسم الربط بين الأدلة (اختياري)','Common evidence tag (optional)'),'text','maxlength="80"')+'<select id="level" aria-label="Verification"><option>'+t('يحتاج تحقق','Unverified')+'</option><option>'+t('مؤكد بمراجعتي','Verified by me')+'</option><option>'+t('مستبعد','Dismissed')+'</option></select>'+submit(t('حفظ في التحقيق','Save to case'))+'<p id="saved" role="status"></p></form>';
- $('source').value=seed.url||'';
+ $('source').value=seed.url||'';$('entry').oninput=()=>{$('entry').dataset.changed='1'};
  if(!existing){const toggle=()=>{$('newtitle').disabled=!!$('target').value;$('newtitle').parentElement.hidden=!!$('target').value};$('target').onchange=toggle;toggle()}
  bind('entry',async()=>{
  const id=existing?.id||$('target')?.value;
@@ -168,12 +176,15 @@ async function editor(host,seed={},existing){
  if(!id&&!title)throw Error('invalid');
  const file=existing||(id?(await db('GET',id))[0]:null);
  if(user!==auth.getSignedInUser())return;
- const [saved]=file?await db('PATCH',id,{entries:[row,...file.entries]},file.version):await db('POST','',{title,entries:[row]});
+ const edit=host.querySelector('form').dataset.edit;
+ const entries=file?(edit===undefined?[row,...file.entries]:file.entries.map((v,i)=>String(i)===edit?{...row,at:v.at,edited:new Date().toISOString()}:v)):[row];
+ const [saved]=file?await db('PATCH',id,{entries},file.version):await db('POST','',{title,entries:[row]});
  if(host.isConnected){activeId=saved.id;go('cases/'+saved.id)}
  },true);
 }
 async function cases(){
  const id=location.hash.split('/')[1];
+ if(id&&!/^[a-z0-9-]+$/i.test(id)){go('cases');return}
  const stamp=serial;
  root.innerHTML='<h1>'+t('تحقيقاتي','My cases')+'</h1>'+notice+'<div id="files"></div>';
  const rows=await db('GET',id||'');
@@ -193,15 +204,16 @@ async function cases(){
  bind('print',()=>window.print());
  bind('remove',async()=>{if(confirm(t('حذف التحقيق بكل نتائجه؟','Delete case and all findings?'))){await db('DELETE',id,undefined,file.version);activeId='';go('cases')}});
  file.entries.forEach((_,i)=>bind('drop'+i,async()=>{if(confirm(t('حذف هذه النتيجة؟','Delete finding?'))){await db('PATCH',id,{entries:file.entries.filter((_,j)=>i!==j)},file.version);if(stamp===serial)render()}}));
- await editor($('entryHost'),{},file);
+ await editor($('entryHost'),{},file);if(stamp===serial)reportActions(file);
 }
 function render(){
  serial++;cleanup();cleanup=()=>{};
  document.documentElement.dir=ar?'rtl':'ltr';document.documentElement.lang=ar?'ar':'en';$('lang').textContent=ar?'EN':'عربي';
  const s=access.getAccessStatus(),owner=s==='owner',allowed=auth.isSignedIn()&&(owner||s==='approved');
- $('nav').innerHTML=(allowed?nav('home',t('البحث','Research'))+nav('cases',t('تحقيقاتي','Cases')):'')+(auth.isSignedIn()?nav('account',t('حسابي','Account')):'');
+ $('nav').innerHTML=(allowed?nav('home',t('البحث','Research')) +nav('directory',t('الدليل','Directory'))+nav('cases',t('تحقيقاتي','Cases')):'')+(auth.isSignedIn()?nav('account',t('حسابي','Account')):'');
  if(!auth.isSignedIn())return login();
  if(!allowed||route()==='account')return account(owner,allowed);
+ if(route()==='directory')return library();
  if(route()==='cases')return cases().catch(error);
  const choice=tools().find(x=>x[0]===route());
  if(choice)tool(choice);else home();
@@ -209,5 +221,82 @@ function render(){
 $('lang').onclick=()=>{ar=!ar;localStorage.setItem('osintar.lang',ar?'ar':'en');render()};
 access.onAccessChange(render);
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+function library(){
+ root.innerHTML='<section class="hero"><small>OSINTAR / '+directory.length+'</small><h1>'+t('دليل المصادر','Source directory')+'</h1><p>'+t('روابط خارجية. قد تتطلب بعض الخدمات تسجيلًا أو رسومًا.','External services may require registration or fees.')+'</p><div class="row"><input type="search" id="filter" placeholder="'+t('ابحث باسم المصدر أو التصنيف','Search name or category')+'"><select id="section" aria-label="Category"><option value="">'+t('كل الأقسام','All categories')+'</option>'+tools().map(([key,n])=>'<option value="'+key+'">'+n+'</option>').join('')+'</select></div></section><div class="grid" id="resources"></div>';
+ function draw(){
+  const term=$('filter').value.trim().toLowerCase();
+  $('resources').innerHTML=directory.map(([type,name,url])=>{
+   const group=tools().find(x=>x[0]===type)[1];
+   if(($('section').value&&type!==$('section').value)||!(name+' '+group+' '+url).toLowerCase().includes(term))return '';
+   return '<a class="tile" target="_blank" rel="noopener noreferrer" href="'+e(url)+'"><small>'+group+' ↗</small><h2>'+e(name)+'</h2><p dir="ltr">'+new URL(url).hostname+'</p></a>';
+  }).join('')||t('لا توجد نتائج','No matches');
+ }
+ $('section').onchange=$('filter').oninput=draw;draw();
+}
+function more(host,specs){
+ if(!specs.length)return;
+ host.innerHTML='<h2>'+t('نتائج المصادر','Source results')+'</h2><p>'+t('اختَر نتيجة لتعبئة نموذج التوثيق. ظهور الاسم لا يؤكد الهوية أو صحة الخبر.','Select a result to cite it. Matches do not verify identity or accuracy.')+'</p>';
+ specs.forEach(async spec=>{
+  const block=document.createElement('article');host.append(block);
+  block.textContent=spec.name+' …';
+  const {rows,state}=await collect(spec,lookup);
+  if(!block.isConnected)return;
+  const message={match:t('نتائج','Results')+' · '+rows.length,empty:t('لا تطابق ظاهر','No public match'),unavailable:t('تعذّر التحقق','Service unavailable'),limit:t('بلغت حد الطلبات','Rate limit')};
+  block.innerHTML='<h3>'+e(spec.name)+' <span class="pill">'+message[state]+'</span></h3>';
+  if(!rows.length&&spec.manual)block.innerHTML+=out(spec.manual,t('تحقق يدوي','Check manually'));
+  rows.forEach(r=>{
+   const part=document.createElement('div');part.className='line';
+   part.innerHTML='<b dir="auto">'+e(r.title)+'</b><pre>'+e(r.details)+'</pre><div class="links">'+out(r.href,t('المصدر','Source'))+'<button>'+t('توثيق هذه النتيجة','Cite this finding')+'</button></div>';
+   part.querySelector('button').onclick=()=>{
+    if(!$('text')){note(t('انتظر تحميل نموذج الحفظ','Wait for the case editor'));return}
+    if($('entry').dataset.changed&&!confirm(t('استبدال مسودة النتيجة؟','Replace draft finding?')))return;
+    $('text').value=[spec.name,r.title,r.details].join('\n');$('source').value=r.href;$('level').selectedIndex=0;
+    $('entry').dataset.changed='';$('entry').scrollIntoView({block:'center'});
+   };block.append(part);
+  });
+ });
+}
+function analysis(file){
+ const refs=new Map(),tags=new Map(),unknown=[],checked=[],excluded=[];
+ file.entries.forEach((v,i)=>{
+  const id=i+1;
+  if(['مؤكد بمراجعتي','Verified by me'].includes(v.level))checked.push(id);
+  else if(['مستبعد','Dismissed'].includes(v.level))excluded.push(id);else unknown.push(id);
+  try{const domain=link(v.url).hostname.replace(/^www\./,'');refs.set(domain,[...(refs.get(domain)||[]),id])}catch{}
+  if(v.group)tags.set(v.group,[...(tags.get(v.group)||[]),id]);
+ });
+ const groups=[...refs,...tags].filter(([,ids])=>ids.length>1).slice(0,12);
+ const stats=[[refs.size,t('نطاقات','Domains')],[checked.length,t('راجعتها وأكدتها','Verified by you')],[unknown.length,t('تحتاج تحقق','Unverified')],[excluded.length,t('مستبعدة','Dismissed')]];
+ const nodes=groups.map(([key,ids])=>{
+  const height=Math.max(84,36*Math.min(6,ids.length)), mid=height/2;
+  return '<div class="relation"><strong>'+e(key)+'</strong><svg viewBox="0 0 300 '+height+'" role="img" aria-label="'+e(key)+'"><circle cx="36" cy="'+mid+'" r="8" fill="#57e2c4"/>'+ids.slice(0,6).map((n,j)=>{
+   const y=(j+0.5)*height/Math.min(6,ids.length);
+   return '<path d="M44 '+mid+' C120 '+mid+' 140 '+y+' 222 '+y+'" stroke="#54b9b3" fill="none"/><circle cx="222" cy="'+y+'" r="4" fill="#57e2c4"/><text x="236" y="'+(y+5)+'" fill="currentColor" font-size="14">#'+n+'</text>';
+  }).join('')+'</svg><div class="links noprint">'+ids.map(n=>'<button class="jump" data-ref="'+n+'">#'+n+'</button>').join('')+'</div></div>';
+ }).join('');
+ return '<section class="panel"><h2>'+t('ملخّص التحقيق','Case overview')+'</h2><div class="stats">'+stats.map(([num,caption])=>'<div><b>'+num+'</b>'+caption+'</div>').join('')+'</div>'+
+ (file.entries.length?'<p>'+t('نتائج بدون رابط مصدر','Missing source URLs')+' · '+file.entries.filter(v=>!v.url).length+'</p>':'')+
+ (nodes?'<h3>'+t('خريطة الترابط','Shared connections')+'</h3><p>'+t('الخطوط تربط النتائج التي تشترك في نطاق أو وسم، ولا تثبت علاقة بين الأشخاص.','Links show shared domains or labels only. They do not establish personal relationships.')+'</p><div class="grid">'+nodes+'</div>':'')+'</section>';
+}
+function reportActions(file){
+ $('files').querySelector('.hero').insertAdjacentHTML('afterend',analysis(file)+'<div class="row panel noprint"><input id="searchnotes" type="search" placeholder="'+t('بحث في النتائج والمصادر','Search findings and sources')+'">'+button('json','JSON ↓')+button('rename',t('تغيير العنوان','Rename'))+'</div>');
+ const cards=[...root.querySelectorAll('article.edge')];
+ $('searchnotes').oninput=()=>cards.forEach(c=>c.classList.toggle('filtered',!c.textContent.toLowerCase().includes($('searchnotes').value.trim().toLowerCase())));
+ root.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{const c=$('proof'+b.dataset.ref);c.classList.remove('filtered');c.scrollIntoView({block:'center'});});
+ bind('json',()=>{const a=document.createElement('a');a.download='osintar-report.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({title:file.title,updated:file.updated_at,entries:file.entries},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)});
+ bind('rename',async()=>{const name=prompt(t('اسم التحقيق','Case name'),file.title)?.trim();if(!name)return;if(name.length>100)throw Error('invalid');await db('PATCH',file.id,{title:name},file.version);render()});
+ cards.forEach((card,i)=>{
+  const btn=document.createElement('button');btn.textContent=t('تعديل','Edit');btn.className='lite';card.append(btn);
+  btn.onclick=()=>{
+   if($('entry').dataset.changed&&!confirm(t('استبدال التعديل؟','Replace draft?')))return;
+   const v=file.entries[i];$('entryHost').closest('details').open=true;$('entry').dataset.edit=String(i);$('entry').dataset.changed='1';
+   $('source').value=v.url||'';$('text').value=v.body;$('group').value=v.group||'';
+   $('level').selectedIndex=['مؤكد بمراجعتي','Verified by me'].includes(v.level)?1:['مستبعد','Dismissed'].includes(v.level)?2:0;
+   $('entry').querySelector('h3').textContent=t('تعديل النتيجة','Edit finding')+' #'+(i+1);
+   $('entry').scrollIntoView({block:'center'});
+  };
+ });
+}
+
 const recovery=location.hash.includes('type=recovery');
 auth.consumeEmailRedirect().then(()=>{if(recovery)go('account');render()}).catch(()=>{render();note(t('انتهت صلاحية الرابط.','Link expired.'))});

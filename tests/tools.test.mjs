@@ -6,3 +6,30 @@ test('extracts only public mail domain',()=>{assert.equal(domain('foo+tag@EXAMPL
 test('drops credentials and common trackers',()=>{assert.equal(link('https://u:p@example.org/?utm_source=x&k=2').href,'https://example.org/?k=2');assert.throws(()=>link('javascript:1'))});
 test('escapes markup',()=>assert.equal(esc('<script>'),'&lt;script&gt;'));
 test('SHA256',async()=>assert.equal(await hash(new TextEncoder().encode('abc')),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'));
+import {sources,collect,jpegInfo,directory} from '../sources.js';
+test('source URLs and search isolation',()=>{
+ assert.equal(directory.length,25);
+ for(const lang of [true,false]){
+  for(const [id,v] of [['user','hello'],['org','Detroit'],['news','عدن'],['link','https://example.com/?token=private']]){
+   const specs=sources(id,v,lang);assert.ok(specs.length);
+   for(const spec of specs){assert.ok(new URL(spec.api).protocol==='https:');assert.ok(!spec.api.includes('private'))}
+  }
+ }
+ assert.deepEqual(sources('email','sample@example.net',true),[]);
+});
+test('source unavailable is distinct from no match',async()=>{
+ const [bsky,hn]=sources('user','test',true);
+ assert.equal((await collect(hn,async()=>null)).state,'empty');
+ assert.equal((await collect(bsky,async()=>{throw Error('429')})).state,'limit');
+ assert.equal((await collect(bsky,async()=>({handle:'test.bsky.social',displayName:'Test'}))).state,'match');
+ assert.equal((await collect(hn,async()=>{throw Error()})).state,'unavailable');
+});
+test('jpeg reader bounds and camera model',()=>{
+ const sample=Uint8Array.from([255,216,255,225,0,34,69,120,105,102,0,0,73,73,42,0,8,0,0,0,1,0,16,1,2,0,4,0,0,0,65,66,67,0,0,0,0,0]);
+ assert.equal(jpegInfo(sample.buffer).model,'ABC');
+ for(let i=0;i<sample.length;i++)assert.doesNotThrow(()=>jpegInfo(sample.slice(0,i).buffer));
+});
+test('ignores links from an unexpected archive host',async()=>{
+ const [wayback]=sources('link','https://example.com',true);
+ assert.equal((await collect(wayback,async()=>({archived_snapshots:{closest:{available:true,url:'https://example.org'}}}))).state,'unavailable');
+});
