@@ -50,3 +50,20 @@ test('public handles: independent evidence, no identity inference',async()=>{
  assert.equal(social('a"b',false).length,0);
  assert.equal((await collect(specs[1],async()=>({name:'wrong',url:'https://example.org'}))).state,'unavailable');
 });
+
+test('reload revalidates short bearer and drops invalid token',async t=>{
+ const data=new Map();
+ global.window={sessionStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+ t.after(()=>{delete global.window});
+ const auth=await import('../auth-client.js?initial');
+ const fixture=async url=>Response.json(url.includes('/token')?{access_token:'short',refresh_token:'never'}:{id:'x',email:'a@example.org'});
+ await auth.signInWithPassword('a@example.org','example-pass',fixture);
+ assert.deepEqual([...data.values()],['short']);
+ const fresh=await import('../auth-client.js?fresh');
+ assert.equal(await fresh.resumeSession(fixture),true);
+ assert.equal(fresh.getSignedInUser().id,'x');
+ await fresh.signOut(fixture);assert.equal(data.size,0);
+ data.set('osintar:auth:v1','expired');
+ await assert.rejects(fresh.resumeSession(async()=>Response.json({},{status:401})));
+ assert.equal(data.size,0);
+});

@@ -1,6 +1,6 @@
 import {sources,collect,jpegInfo,directory} from './sources.js?v=3';
-import * as auth from './auth-client.js';
-import * as access from './access-client.js';
+import * as auth from './auth-client.js?v=4';
+import * as access from './access-client.js?v=4';
 import {AUTH} from './auth-config.js';
 import {suggest,digestNotes,esc as e,handle,domain,link,hash} from './utils.js';
 let ar=localStorage.getItem('osintar.lang')!=='en', serial=0, cleanup=()=>{}, activeId='';
@@ -225,7 +225,8 @@ function render(){
 }
 $('lang').onclick=()=>{ar=!ar;localStorage.setItem('osintar.lang',ar?'ar':'en');render()};
 access.onAccessChange(render);
-window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+let starting=true;
+window.addEventListener('hashchange',()=>{if(starting)return;render();window.scrollTo(0,0)});
 function library(){
  root.innerHTML='<section class="hero"><small>OSINTAR / '+directory.length+'</small><h1>'+t('دليل المصادر','Source directory')+'</h1><p>'+t('روابط خارجية. قد تتطلب بعض الخدمات تسجيلًا أو رسومًا.','External services may require registration or fees.')+'</p><div class="row"><input type="search" id="filter" placeholder="'+t('ابحث باسم المصدر أو التصنيف','Search name or category')+'"><select id="section" aria-label="Category"><option value="">'+t('كل الأقسام','All categories')+'</option>'+tools().map(([key,n])=>'<option value="'+key+'">'+n+'</option>').join('')+'</select></div></section><div class="grid" id="resources"></div>';
  function draw(){
@@ -338,4 +339,21 @@ function reportActions(file){
 }
 
 const recovery=location.hash.includes('type=recovery');
-auth.consumeEmailRedirect().then(()=>{if(recovery)go('account');render()}).catch(()=>{render();note(t('انتهت صلاحية الرابط.','Link expired.'))});
+async function start(){
+ root.textContent=t('جارٍ التحقق من الجلسة…','Checking session…');
+ const callback=auth.isAuthCallback(location.hash);
+ try{
+   if(callback)await auth.consumeEmailRedirect();
+   else await auth.resumeSession();
+   starting=false;
+   if(recovery)go('account');
+   render();
+ }catch(err){
+   starting=false;
+   render();
+   if(callback)note(t('انتهت صلاحية الرابط.','Link expired.'));
+   else if([400,401,403].includes(err.status))note(t('انتهت الجلسة. سجّل الدخول مجددًا.','Session expired. Please sign in again.'));
+   else note(t('تعذّر التحقق من الجلسة. راجع الاتصال وحدّث الصفحة.','Could not check the session. Check your connection and reload.'));
+ }
+}
+start();

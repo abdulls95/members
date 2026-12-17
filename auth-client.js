@@ -1,9 +1,28 @@
 // OSINTAR email + password / passwordless Auth client. A real Supabase Auth session, never an owner role.
-// Tokens stay only in memory: a page reload requires a new email sign-in.
+// Only the short-lived bearer survives reload within this tab. Never save the password or refresh token.
 // Public publishable keys are OK in client code. Privileged keys are forbidden.
 import { AUTH } from './auth-config.js';
 
 let session = null;
+const TAB_KEY = 'osintar:auth:v1';
+function remember(token) {
+  try {
+    if(token) window.sessionStorage.setItem(TAB_KEY,token);
+    else window.sessionStorage.removeItem(TAB_KEY);
+  } catch { /* storage disabled: retain the in-memory session only */ }
+}
+export async function resumeSession(fetchImpl=fetch) {
+  let token;
+  try { token=window.sessionStorage.getItem(TAB_KEY); } catch {return false;}
+  if(!token)return false;
+  try {
+    await acceptSession({access_token:token},fetchImpl);
+    return true;
+  } catch(err){
+    if([400,401,403].includes(err.status)||err.message==='INVALID_SESSION')remember(null);
+    throw err;
+  }
+}
 const listeners = new Set();
 export function getSignedInUser() { return session?.user ?? null; }
 export function isSignedIn() { return Boolean(session?.user); }
@@ -104,6 +123,7 @@ async function acceptSession(data, fetchImpl = fetch) {
   const user = await request('/user', { headers: { Authorization: 'Bearer ' + token } }, fetchImpl);
   if (!user?.id || typeof user.email !== 'string') throw new Error('INVALID_SESSION');
   session = { token, user };
+  remember(token);
   emit();
   return user;
 }
@@ -114,6 +134,7 @@ export function isAuthCallback(fragment) {
 export async function consumeEmailRedirect(fetchImpl = fetch, locationImpl = typeof window === 'undefined' ? null : window.location, historyImpl = typeof window === 'undefined' ? null : window.history) {
   const fragment = locationImpl?.hash;
   if (!isAuthCallback(fragment)) return false;
+  remember(null);
   const params = new URLSearchParams(fragment.slice(1));
   const token = params.get('access_token');
   // Immediately remove the token-bearing URL fragment (before any async work).
@@ -125,6 +146,7 @@ export async function consumeEmailRedirect(fetchImpl = fetch, locationImpl = typ
 export async function signOut(fetchImpl = fetch) {
   const token = session?.token;
   session = null;
+  remember(null);
   emit();
   if (token) {
     // Revocation is best effort. Local in-memory session is always removed.

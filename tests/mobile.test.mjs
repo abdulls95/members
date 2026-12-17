@@ -19,7 +19,7 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
     }
     if(path==='/'){
       res.setHeader('Content-Type','text/html');
-      return res.end(readFileSync('index.html','utf8').replace('os.js?v=3','smoke.js'));
+      return res.end(readFileSync('index.html','utf8').replace('os.js?v=4','smoke.js'));
     }
     if(path==='/smoke.js'){
       res.setHeader('Content-Type','text/javascript');
@@ -48,8 +48,25 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
         };
         const id=x=>document.getElementById(x);
         async function run(){
-          location.hash='#home';
+          const phase=sessionStorage.getItem('check-phase');
+          if(!phase)location.hash='#home';
           await import('./os.js');
+          if(phase==='reload'){
+            await wait(()=>id('value'));
+            if(location.hash!=='#user'||id('enter'))throw Error('Session not restored');
+            location.hash='#account';
+            await wait(()=>id('logout'));
+            id('logout').click();
+            await wait(()=>id('enter'));
+            sessionStorage.setItem('check-phase','out');
+            location.reload();
+            return new Promise(()=>{});
+          }
+          if(phase==='out'){
+            await wait(()=>id('enter'));
+            if(sessionStorage.getItem('osintar:auth:v1'))throw Error('Sign-out did not clear session');
+            return 'ok';
+          }
           await wait(()=>id('enter'));
           id('mail').value='test@example.org';
           id('pw').value='example-test';
@@ -86,7 +103,11 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
           await wait(()=>id('result').innerText.includes('Test city'));
           id('lang').click();
           if(document.documentElement.dir!=='ltr')throw Error('Language');
-          return 'ok';
+          location.hash='#user';
+          await wait(()=>id('value'));
+          sessionStorage.setItem('check-phase','reload');
+          location.reload();
+          return new Promise(()=>{});
         }
         run().catch(e=>String(e)).then(x=>network('/result?'+encodeURIComponent(x)));
       `);
