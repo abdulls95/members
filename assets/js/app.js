@@ -1,3 +1,5 @@
+import { studio } from './views/studio.js';
+import { inspect } from './views/inspect.js';
 import { t, setLang, onLangChange, getLang } from './core/i18n.js';
 import { createRouter } from './core/router.js';
 import * as store from './core/store.js';
@@ -14,15 +16,16 @@ export const ROUTES = [
   { path: '/', key: 'home', icon: 'home', group: 'platform', view: P.home },
   { path: '/dashboard', key: 'dashboard', icon: 'dashboard', group: 'platform', view: P.dashboard },
   { path: '/status', key: 'status', icon: 'status', group: 'platform', view: P.status },
+  { path: '/studio', key: 'studio', icon: 'terminal', group: 'build', view: studio },
   { path: '/workspaces', key: 'workspaces', icon: 'workspaces', group: 'build', view: P.workspaces },
   // Preserve the old URL without showing the disconnected terminal in navigation.
   { path: '/terminal', key: 'learn', icon: 'terminal', group: 'legacy', view: learn },
   { path: '/learn', key: 'learn', icon: 'terminal', group: 'build', view: learn },
-  { path: '/files', key: 'files', icon: 'files', group: 'build', view: P.files },
+  { path: '/files', key: 'files', icon: 'files', group: 'legacy', view: studio },
   { path: '/marketplace', key: 'marketplace', icon: 'marketplace', group: 'build', view: P.marketplace },
   { path: '/commands', key: 'commands', icon: 'commands', group: 'build', view: P.commands },
   { path: '/ai', key: 'ai', icon: 'ai', group: 'build', view: P.ai },
-  { path: '/osint', key: 'osint', icon: 'osint', group: 'security', view: P.osint },
+  { path: '/osint', key: 'osint', icon: 'osint', group: 'security', view: inspect },
   { path: '/labs', key: 'labs', icon: 'labs', group: 'security', view: P.labs },
   // Owner console is unavailable until server-verified authentication is deployed.
   // Keep the old URL as a locked route; never expose it in public navigation.

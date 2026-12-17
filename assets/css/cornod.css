@@ -223,3 +223,26 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
    This is UI gating, not confidentiality of publicly hosted static files. */
 .shell.auth-locked { grid-template-columns: minmax(0, 1fr); }
 .shell.auth-locked .sidebar, .shell.auth-locked .menu-btn { display: none !important; }
+
+.jump { display:block; color:var(--ink); padding:22px; }
+.jump:hover { border-color:var(--orange); text-decoration:none; }
+.jump h3 { margin-block:26px 8px; }
+.jump p { color:var(--ink-2); margin:0; }
+.studio-grid { display:grid; grid-template-columns:minmax(0, 1.8fr) minmax(0,1fr); gap:14px; }
+.studio-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-block:10px; justify-content:space-between; }
+.studio-bar h1 { margin:0; }
+.studio-bar .input { flex:1 1 92px; min-width:0; max-width:100%; }
+.studio .card { padding:0 14px; }
+.studio [hidden] { display:none; }
+.source-pad { display:grid; grid-template-columns:42px minmax(0,1fr); background:#0c0e11; border:1px solid var(--line-2); }
+.source-pad:focus-within { border-color:var(--orange); }
+#lines-js, #source-js { margin:0; padding:12px 8px; height:clamp(245px,47vh,620px); font:15px/24px var(--mono); border:none; white-space:pre; }
+#lines-js { text-align:right; overflow:hidden; color:var(--muted); user-select:none; border-inline-end:1px solid var(--line); }
+#source-js { resize:none; width:100%; outline:none; background:transparent; color:#f0e4ce; overflow:auto; tab-size:2; }
+.console-js { background:#0c0e11; }
+#log-js, .inspect-out { font:14px/1.7 var(--mono); overflow-wrap:anywhere; white-space:pre-wrap; color:#97edc6; max-height:48vh; overflow:auto; }
+#log-js { min-height:85px; }
+#time-js { border-top:1px solid var(--line); padding-block:12px; }
+#file-hash { max-width:100%; }
+@media(max-width:1000px){ .studio-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px){ #source-js,#lines-js,.studio .input { font-size:16px; } .studio .card {padding:0 9px;} #source-js,#lines-js {height:32vh;} }

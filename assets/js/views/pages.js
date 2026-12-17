@@ -19,7 +19,8 @@ export const home = {
       <div class="slogan"><span dir="ltr">${t('app.slogan')}</span></div>
       <p>${t('home.lead')}</p>
       <div class="actions">
-        <a class="btn primary" href="#/learn">${raw(icon('terminal'))}${t('home.ctaLearn')}</a>
+        <a class="btn primary" href="#/studio">${t('nav.studio')}</a>
+        <a class="btn" href="#/learn">${raw(icon('terminal'))}${t('home.ctaLearn')}</a>
         <a class="btn ghost" href="#/status">${raw(icon('status'))}${t('home.ctaStatus')}</a>
       </div>
     </section>
@@ -32,10 +33,17 @@ export const home = {
 
 // ---------- Dashboard ----------
 export const dashboard = {
-  render: () => html`${raw(pageHead('dash.title', 'dash.sub', 'preview'))}${previewNotice()}
-    <div class="grid g4">${['envs', 'cpu', 'storage', 'tools'].map((k) => raw(html`
-      <div class="card stat"><div class="v">—</div><div class="k">${t('dash.' + k)}</div></div>`))}</div>
-    <div class="card mt-14"><h3>${t('dash.activity')}</h3><div class="empty">${t('dash.noData')}</div></div>`,
+  render: () => html`<div class="eyebrow">CORNOD / WORKBENCH</div>
+    <h1>${t('nav.dashboard')}</h1>
+    <div class="grid g3">${[
+      ['studio','terminal','01 / JAVASCRIPT','شغّل الكود واحفظ ملفاتك','Run code and save your files'],
+      ['learn','terminal','02 / LINUX','تدرّب في محاكي الأوامر','Practise in the shell simulator'],
+      ['osint','osint','03 / OSINT','حلّل رابطًا أو احسب بصمة ملف','Inspect links or hash a file']
+    ].map(([route,ic,label,ar,en])=>raw(html`<a href="#/${route}" class="card accent jump">
+      <div class="eyebrow" dir="ltr">${label}</div>
+      <h3>${raw(icon(ic))}${t('nav.'+route)}</h3><p>${getLang()==='ar'?ar:en}</p>
+    </a>`))}</div>
+    <div class="notice mt-14">${getLang()==='ar'?'تشغيل JavaScript محلي. خادم لينكس غير متصل حاليًا.':'JavaScript runs locally. The Linux server is offline.'}</div>`,
 };
 
 // ---------- Workspaces ----------

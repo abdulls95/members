@@ -1,6 +1,7 @@
 // Bilingual dictionary. Every key MUST exist in both languages (enforced by tests/unit/i18n.test.mjs).
 export const DICT = {
   en: {
+    'nav.studio': 'Editor & files',
     'nav.owner-only': 'Owner',
     'access.rejectedTitle': 'Access request rejected',
     'access.rejectedBody': 'Your account was not approved by the owner. You cannot access CORNOD.',
@@ -30,7 +31,7 @@ export const DICT = {
     'status.live': 'Live', 'status.preview': 'Preview', 'status.planned': 'Planned',
     'status.backend': 'Backend: not connected',
     'notice.preview': 'Interface preview.', 'notice.previewBody': 'This screen is built, but the backend service it needs is not deployed yet. Nothing here runs on a server.',
-    'home.lead': 'Real, isolated Linux environments in the browser — with a terminal, workspaces, a tool marketplace, a command library, OSINT tooling, security labs and an AI assistant.',
+    'home.lead': 'Write JavaScript, save private files, inspect sources and practise Linux commands in a simulator.',
     'home.ctaLearn': 'Start free lessons', 'home.ctaTerminal': 'Open terminal', 'home.ctaStatus': 'What works today',
     'home.pillars': 'Platform pillars',
     'home.p.env': 'Isolated Linux environments', 'home.p.envD': 'One sandbox per user: microVM isolation, CPU/RAM/disk/process limits, egress control.',
@@ -92,6 +93,7 @@ export const DICT = {
     'common.notFound': 'Page not found', 'common.back': 'Back to overview', 'common.min': 'min',
   },
   ar: {
+    'nav.studio': 'المحرر والملفات',
     'nav.owner-only': 'المالك',
     'access.rejectedTitle': 'رفض المالك طلب الدخول',
     'access.rejectedBody': 'مالك المنصة لم يوافق على حسابك، لذلك لا تستطيع دخول أقسام CORNOD.',
@@ -121,7 +123,7 @@ export const DICT = {
     'status.live': 'يعمل', 'status.preview': 'واجهة أولية', 'status.planned': 'مخطط',
     'status.backend': 'الخادم: غير متصل',
     'notice.preview': 'واجهة أولية.', 'notice.previewBody': 'هذه الشاشة مبنية، لكن الخدمة الخلفية التي تحتاجها لم تُنشر بعد. لا شيء هنا يعمل على خادم.',
-    'home.lead': 'بيئات Linux حقيقية ومعزولة من المتصفح، مع طرفية ومساحات عمل وسوق أدوات ومكتبة أوامر وأدوات OSINT ومختبرات أمنية ومساعد ذكاء اصطناعي.',
+    'home.lead': 'اكتب JavaScript واحفظ ملفاتك وافحص المصادر وتدرّب على أوامر لينكس في المحاكي.',
     'home.ctaLearn': 'ابدأ التعلم مجانًا', 'home.ctaTerminal': 'افتح الطرفية', 'home.ctaStatus': 'ما الذي يعمل الآن',
     'home.pillars': 'ركائز المنصة',
     'home.p.env': 'بيئات Linux معزولة', 'home.p.envD': 'بيئة مستقلة لكل مستخدم: عزل MicroVM، وحدود للمعالج والذاكرة والتخزين والعمليات، وتحكم بالاتصالات الصادرة.',
