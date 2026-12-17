@@ -32,7 +32,7 @@ export const home = {
 
 // ---------- Dashboard ----------
 export const dashboard = {
-  render: () => html`${raw(pageHead('dash.title', 'dash.sub', 'preview'))}${previewNotice()}
+  render: () => html`${getAccessStatus() === 'owner' ? raw(html`<a class="btn primary" href="#/devices">${t('nav.devices')}</a>`) : ''}${raw(pageHead('dash.title', 'dash.sub', 'preview'))}${previewNotice()}
     <div class="grid g4">${['envs', 'cpu', 'storage', 'tools'].map((k) => raw(html`
       <div class="card stat"><div class="v">—</div><div class="k">${t('dash.' + k)}</div></div>`))}</div>
     <div class="card mt-14"><h3>${t('dash.activity')}</h3><div class="empty">${t('dash.noData')}</div></div>`,
@@ -257,6 +257,7 @@ export const signin = {
       loginButton.setAttribute('aria-pressed', String(mode === 'login'));
       signupButton.setAttribute('aria-pressed', String(mode === 'signup'));
       submit.textContent = t(mode === 'signup' ? 'auth.signup' : 'auth.login');
+      password.minLength = mode === 'signup' ? 12 : 1;
       password.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
       help.hidden = mode !== 'signup';
       status('');

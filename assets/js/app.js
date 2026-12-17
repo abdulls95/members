@@ -1,3 +1,4 @@
+import { devices } from './views/devices.js';
 import { t, setLang, onLangChange, getLang } from './core/i18n.js';
 import { createRouter } from './core/router.js';
 import * as store from './core/store.js';
@@ -24,8 +25,7 @@ export const ROUTES = [
   { path: '/ai', key: 'ai', icon: 'ai', group: 'build', view: P.ai },
   { path: '/osint', key: 'osint', icon: 'osint', group: 'security', view: P.osint },
   { path: '/labs', key: 'labs', icon: 'labs', group: 'security', view: P.labs },
-  // Owner console is unavailable until server-verified authentication is deployed.
-  // Keep the old URL as a locked route; never expose it in public navigation.
+  { path: '/devices', key: 'devices', icon: 'workspaces', group: 'owner-only', view: devices },
   { path: '/admin', key: 'admin', icon: 'admin', group: 'owner-only', view: owner },
   { path: '/settings', key: 'settings', icon: 'settings', group: 'account', view: P.settings },
   { path: '/signin', key: 'signin', icon: 'signin', group: 'account', view: P.signin },
@@ -73,6 +73,7 @@ function renderView() {
   let view = !isSignedIn() ? P.signin :
     !allowed ? (ctx?.path === '/signin' ? P.signin : P.awaitingApproval) : (route ? route.view : P.notFound);
   if (ctx?.path === '/admin' && access !== 'owner' && allowed) view = P.denied;
+  if (ctx?.path === '/devices' && access !== 'owner' && allowed) view = P.denied;
   const main = $('#main');
   const fullCtx = { ...ctx, role: 'guest', rerender: () => { renderChrome(); renderView(); } };
   main.innerHTML = view.render(fullCtx);

@@ -223,3 +223,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
    This is UI gating, not confidentiality of publicly hosted static files. */
 .shell.auth-locked { grid-template-columns: minmax(0, 1fr); }
 .shell.auth-locked .sidebar, .shell.auth-locked .menu-btn { display: none !important; }
+
+#device-alert[hidden], #connected-tools[hidden], #device-join[hidden] { display:none; }
+#device-list h3 { overflow-wrap:anywhere; display:block; }
+#device-label { min-width:0; max-width:100%; }

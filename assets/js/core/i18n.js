@@ -1,6 +1,7 @@
 // Bilingual dictionary. Every key MUST exist in both languages (enforced by tests/unit/i18n.test.mjs).
 export const DICT = {
   en: {
+    'nav.devices': 'My devices',
     'nav.owner-only': 'Owner',
     'access.rejectedTitle': 'Access request rejected',
     'access.rejectedBody': 'Your account was not approved by the owner. You cannot access CORNOD.',
@@ -92,6 +93,7 @@ export const DICT = {
     'common.notFound': 'Page not found', 'common.back': 'Back to overview', 'common.min': 'min',
   },
   ar: {
+    'nav.devices': 'أجهزتي',
     'nav.owner-only': 'المالك',
     'access.rejectedTitle': 'رفض المالك طلب الدخول',
     'access.rejectedBody': 'مالك المنصة لم يوافق على حسابك، لذلك لا تستطيع دخول أقسام CORNOD.',
