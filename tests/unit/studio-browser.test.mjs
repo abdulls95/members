@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
+import {once} from 'node:events';
 import {spawn} from 'node:child_process';
 import {existsSync,readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -18,7 +19,7 @@ test('mobile studio loads, saves, executes in sandbox and inspects local input',
     }
     if(path==='/'){
       res.setHeader('Content-Type','text/html');
-      return res.end(readFileSync('index.html','utf8').replace('assets/js/app.js','smoke.js').replace("connect-src 'self'","connect-src 'self'"));
+      return res.end(readFileSync('index.html','utf8').replace('assets/js/app.js','smoke.js'));
     }
     if(path==='/smoke.js'){
       res.setHeader('Content-Type','text/javascript');
@@ -67,7 +68,17 @@ test('mobile studio loads, saves, executes in sandbox and inspects local input',
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const proc=spawn(chrome,['--headless','--disable-gpu','--window-size=390,844','--user-data-dir='+dir,'http://127.0.0.1:'+server.address().port],{stdio:'ignore'});
   const timeout=setTimeout(()=>finish('Browser timeout'),22000);
-  t.after(()=>{clearTimeout(timeout);proc.kill();server.close();server.closeAllConnections();rmSync(dir,{recursive:true,force:true,maxRetries:3});});
+  t.after(async ()=>{
+    clearTimeout(timeout);
+    if(proc.exitCode===null && proc.signalCode===null) {
+      const closed=once(proc,'close');
+      proc.kill();
+      await closed;
+    }
+    server.close();
+    server.closeAllConnections();
+    rmSync(dir,{recursive:true,force:true,maxRetries:8,retryDelay:150});
+  });
   proc.on('exit',code=>finish('Chrome exited '+code));
   assert.equal(await result,'ok');
 });
