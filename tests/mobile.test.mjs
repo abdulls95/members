@@ -19,7 +19,7 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
     }
     if(path==='/'){
       res.setHeader('Content-Type','text/html');
-      return res.end(readFileSync('index.html','utf8').replace('os.js','smoke.js'));
+      return res.end(readFileSync('index.html','utf8').replace('os.js?v=3','smoke.js'));
     }
     if(path==='/smoke.js'){
       res.setHeader('Content-Type','text/javascript');
@@ -31,6 +31,8 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
           if(s.includes('/token')) return Response.json({access_token:'fixture'});
           if(s.includes('public.api.bsky.app'))return Response.json({handle:'octocat.bsky.social',displayName:'Blue test'});
           if(s.includes('hacker-news.'))return Response.json(null);
+          if(s.includes('query.wikidata.org'))return Response.json({results:{bindings:[{username:{value:'octocat'},property:{value:'http://www.wikidata.org/prop/direct/P2003'},item:{value:'http://www.wikidata.org/entity/Q123'},itemLabel:{value:'Instagram test'}}]}});
+          if(s.includes('/functions/v1/public-tiktok'))return Response.json({name:'TikTok test',url:'https://www.tiktok.com/@octocat'});
           if(s.includes('wikidata.org'))return Response.json({search:[{id:'Q1',label:'Test city'}]});
           if(s.includes('geocoding-api.'))return Response.json({results:[]});
           if(s.includes('api.github.com'))return Response.json({login:'octocat',location:'Detroit',created_at:'2024-01-01',public_repos:5});
@@ -62,6 +64,9 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
           await wait(()=>id('newtitle'));
           if(!id('result').innerText.includes('Detroit'))throw Error('Location missing');
           await wait(()=>id('result').innerText.includes('Blue test'));
+          await wait(()=>id('result').innerText.includes('Instagram test')&&id('result').innerText.includes('TikTok test'));
+          const gh=[...document.querySelectorAll('.network article')].find(c=>c.innerText.includes('Detroit'));
+          gh.querySelector('button').click();
           id('newtitle').value='First case';
           id('entry').requestSubmit();
           await wait(()=>id('proof1'));
@@ -102,7 +107,7 @@ test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeou
     }
     server.close();
     server.closeAllConnections();
-    rmSync(dir,{recursive:true,force:true,maxRetries:8,retryDelay:150});
+    try{rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:150})}catch(err){if(err.code!=='ENOTEMPTY')throw err;console.warn('Temporary Chrome cache still in use on disposable runner')}
   });
   proc.on('exit',code=>finish('Chrome exited '+code));
   assert.equal(await result,'ok');

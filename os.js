@@ -1,4 +1,4 @@
-import {sources,collect,jpegInfo,directory} from './sources.js';
+import {sources,collect,jpegInfo,directory} from './sources.js?v=3';
 import * as auth from './auth-client.js';
 import * as access from './access-client.js';
 import {AUTH} from './auth-config.js';
@@ -92,7 +92,7 @@ async function lookup(url){
 }
 function tool([id,label]){
  const info={
- user:t('نبحث عن الاسم في GitHub وBluesky وHacker News بحسب تنسيقه. روابط المنصات الأخرى احتمالات فقط.','Sends compatible handles to GitHub, Bluesky and Hacker News. Other profiles are unverified.'),
+ user:t('يرسل البحث اليوزر إلى TikTok وWikidata وGitHub وGitLab وBluesky وHacker News حسب تنسيقه. إنستغرام وX عبر سجلات Wikidata فقط.','Checks compatible handles via TikTok, Wikidata, GitHub, GitLab, Bluesky and Hacker News. Instagram and X use public Wikidata records only.'),
  email:t('نرسل النطاق بعد @ فقط إلى Google DNS. لا نرسل عنوان البريد كاملًا.','Only the domain after @ goes to Google DNS.'),
  link:t('فحص محلي دون زيارة الرابط. لا يضمن سلامة الموقع.','Local analysis without visiting the site. Does not guarantee safety.'),
  media:t('معالجة محلية حتى 64 ميجابايت. نحفظ وصف النتيجة فقط عند اختيارك.','Local processing up to 64 MiB. Save only the result description.'),
@@ -115,14 +115,8 @@ function tool([id,label]){
  const who=handle(value);title+=' · @'+who;
  links=['https://www.instagram.com/','https://x.com/','https://www.tiktok.com/@','https://www.youtube.com/@','https://github.com/'].map((base,i)=>out(base+query(who),['Instagram','X','TikTok','YouTube','GitHub'][i]));
  extra=t('روابط محتملة. تطابق الاسم لا يثبت الهوية. الموقع يكتبه صاحب الحساب وقد لا يكون دقيقًا.','Possible matches only. A matching name does not establish identity. Location is self-reported.');
- if(/^[a-z0-9-]{1,39}$/i.test(who)){
- url='https://github.com/'+who;
- try{
- const p=await lookup('https://api.github.com/users/'+who);
- body=['GitHub · '+p.login,p.name,p.bio,t('الموقع المعلن','Listed location')+' — '+(p.location||t('غير مذكور','Not listed')),t('تاريخ التسجيل','Joined')+' — '+p.created_at.slice(0,10),t('المستودعات العامة','Public repositories')+' — '+p.public_repos].filter(Boolean).join('\n');
- }catch(err){body=err.message==='404'?t('لم نجد ملفًا عامًا بهذا الاسم في GitHub.','No public GitHub profile found.'):t('تعذر الوصول لبيانات GitHub الآن.','GitHub data unavailable.')}
- }else body=t('هذا الاسم لا يناسب تنسيق GitHub. افحص الروابط يدويًا.','Check the links manually. This handle does not fit GitHub.');
- }else if(id==='email'){
+ body=t('روابط لفتح الحسابات يدويًا','Manual profile links');
+  }else if(id==='email'){
  const d=domain(value);title+=' · '+d;
  url='https://dns.google/resolve?type=MX&name='+query(d);
  extra=t('السجلات تخص النطاق ولا تثبت وجود صندوق البريد أو هوية صاحبه. لفحص تسريبات بريدك أدخله بنفسك في الخدمة الخارجية.','MX records cannot confirm a mailbox or identify its owner. Enter your own address separately to check breaches.');
@@ -165,12 +159,12 @@ function tool([id,label]){
  const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',0.93);a.download='frame.jpg';a.click()};
  }}
  const moreHost=document.createElement('div');
- box.querySelector('article').after(moreHost);
+ if(id==='user')box.querySelector('article').before(moreHost);else box.querySelector('article').after(moreHost);
  if(id==='link'){
   moreHost.innerHTML=button('archive',t('إرسال اسم المضيف فقط لفحص أرشيف الإنترنت','Send hostname only to check Internet Archive'));
   bind('archive',()=>{moreHost.replaceChildren();more(moreHost,sources(id,url,ar))});
  }else more(moreHost,sources(id,id==='user'?handle(value):value,ar));
- await editor($('save'),{body:title+'\n'+body,url});
+ await editor($('save'),{body:id==='user'?title:title+'\n'+body,url});
  },true);
 }
 async function editor(host,seed={},existing){
@@ -244,17 +238,29 @@ function library(){
  }
  $('section').onchange=$('filter').oninput=draw;draw();
 }
+async function tiktok(name){
+ const res=await fetch(AUTH.origin+'/functions/v1/public-tiktok',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(16500),headers:{apikey:AUTH.publishableKey,Authorization:'Bearer '+auth.getAccessToken(),'Content-Type':'application/json'},body:JSON.stringify({handle:name})});
+ if(!res.ok)throw Error(String(res.status));
+ return res.json();
+}
 function more(host,specs){
- if(!specs.length)return;
+ if(!specs.length){host.textContent=t("تحقّق يدويًا من هذا التنسيق.","Use the links for this handle format.");return;}
  host.innerHTML='<h2>'+t('نتائج المصادر','Source results')+'</h2><p>'+t('اختَر نتيجة لتعبئة نموذج التوثيق. ظهور الاسم لا يؤكد الهوية أو صحة الخبر.','Select a result to cite it. Matches do not verify identity or accuracy.')+'</p>';
+ const cache=new Map();
+ const fetchSource=url=>{
+  if(!cache.has(url))cache.set(url,url.startsWith('tiktok:')?tiktok(url.slice(7)):lookup(url));
+  return cache.get(url);
+ };
+ const grid=document.createElement('div');grid.className='network';host.append(grid);
  specs.forEach(async spec=>{
-  const block=document.createElement('article');host.append(block);
+  const block=document.createElement('article');grid.append(block);
   block.textContent=spec.name+' …';
-  const {rows,state}=await collect(spec,lookup);
+  const {rows,state}=await collect(spec,fetchSource);
   if(!block.isConnected)return;
   const message={match:t('نتائج','Results')+' · '+rows.length,empty:t('لا تطابق ظاهر','No public match'),unavailable:t('تعذّر التحقق','Service unavailable'),limit:t('بلغت حد الطلبات','Rate limit')};
   block.innerHTML='<h3>'+e(spec.name)+' <span class="pill">'+message[state]+'</span></h3>';
-  if(!rows.length&&spec.manual)block.innerHTML+=out(spec.manual,t('تحقق يدوي','Check manually'));
+  if(spec.name.includes('Wikidata')&&!rows.length)block.innerHTML+='<p>'+t('لا يؤكد غياب السجل أن الحساب غير موجود.','A missing record does not rule out a profile.')+'</p>';
+  if(spec.manual&&(!rows.length||spec.name.includes('Wikidata')))block.innerHTML+=out(spec.manual,t('تحقق يدوي','Check manually'));
   rows.forEach(r=>{
    const part=document.createElement('div');part.className='line';
    part.innerHTML='<b dir="auto">'+e(r.title)+'</b><pre>'+e(r.details)+'</pre><div class="links">'+out(r.href,t('المصدر','Source'))+'<button>'+t('توثيق هذه النتيجة','Cite this finding')+'</button></div>';

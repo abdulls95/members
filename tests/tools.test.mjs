@@ -12,13 +12,13 @@ test('source URLs and search isolation',()=>{
  for(const lang of [true,false]){
   for(const [id,v] of [['user','hello'],['org','Detroit'],['news','عدن'],['link','https://example.com/?token=private']]){
    const specs=sources(id,v,lang);assert.ok(specs.length);
-   for(const spec of specs){assert.ok(new URL(spec.api).protocol==='https:');assert.ok(!spec.api.includes('private'))}
+   for(const spec of specs){if(spec.name==='TikTok · oEmbed')assert.equal(spec.api,'tiktok:hello');else assert.equal(new URL(spec.api).protocol,'https:');assert.ok(!spec.api.includes('private'))}
   }
  }
  assert.deepEqual(sources('email','sample@example.net',true),[]);
 });
 test('source unavailable is distinct from no match',async()=>{
- const [bsky,hn]=sources('user','test',true);
+ const [bsky,hn]=sources('user','test',true).slice(-2);
  assert.equal((await collect(hn,async()=>null)).state,'empty');
  assert.equal((await collect(bsky,async()=>{throw Error('429')})).state,'limit');
  assert.equal((await collect(bsky,async()=>({handle:'test.bsky.social',displayName:'Test'}))).state,'match');
@@ -38,4 +38,15 @@ test('input type suggestions, deduplication and exclusions',()=>{
  assert.equal(suggest('name@example.org'),'email');assert.equal(suggest('@example'),'user');
  assert.equal(suggest('example.org'),'link');assert.equal(suggest('fact check'),'news');
  assert.equal(digestNotes([{body:'One'},{body:'one'},{body:'two',level:'مستبعد'}]).length,1);
+});
+import {social} from '../sources.js';
+test('public handles: independent evidence, no identity inference',async()=>{
+ const specs=social('NASA',true);
+ const wd=specs.filter(s=>s.name.includes('Wikidata'));
+ assert.equal(new Set(wd.map(s=>s.api)).size,1);
+ const fixture=async()=>({results:{bindings:[{username:{value:'nasa'},property:{value:'http://www.wikidata.org/prop/direct/P2003'},item:{value:'http://www.wikidata.org/entity/Q23548'},itemLabel:{value:'NASA'}}]}});
+ assert.equal((await collect(wd[0],fixture)).rows[0].title,'NASA');
+ assert.equal((await collect(wd[1],fixture)).state,'empty');
+ assert.equal(social('a"b',false).length,0);
+ assert.equal((await collect(specs[1],async()=>({name:'wrong',url:'https://example.org'}))).state,'unavailable');
 });

@@ -2,6 +2,7 @@ export function sources(id,v,ar) {
  const lang=ar?'ar':'en', q=encodeURIComponent(v), list=[];
  const add=(name,api,extract,manual='')=>list.push({name,api,extract,manual});
  if(id==='user'){
+  list.push(...social(v,ar));
   if(/^[a-z0-9-]{1,63}$/i.test(v)||/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(v)){
    const who=v.toLowerCase()+(v.includes('.')?'':'.bsky.social');
    add('Bluesky','https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor='+encodeURIComponent(who),
@@ -51,7 +52,7 @@ export async function collect(spec,lookup){
    return {title:String(title).slice(0,200),href:u.href,details:String(details).slice(0,1200)};
   });
   return {rows,state:rows.length?'match':'empty'};
- }catch(err){return {rows:[],state:err.message==='429'?'limit':'unavailable'}}
+ }catch(err){return {rows:[],state:err.message==='404'&&spec.name==='GitHub'?'empty':err.message==='429'?'limit':'unavailable'}}
 }
 // Read selected TIFF fields inside a JPEG APP1 block, keeping offsets inside it.
 export function jpegInfo(data){
@@ -90,3 +91,27 @@ export const directory=[
  ['news','Google Fact Check Explorer','https://toolbox.google.com/factcheck/explorer'],['news','AFP Fact Check','https://factcheck.afp.com/'],['news','مسبار · Misbar','https://misbar.com/'],['news','فتبينوا · Fatabyyano','https://fatabyyano.net/'],['news','Google News','https://news.google.com/'],
  ['org','Wikidata','https://www.wikidata.org/'],['org','OpenCorporates','https://opencorporates.com/'],['org','SEC EDGAR','https://www.sec.gov/edgar/search/'],['org','Companies House','https://find-and-update.company-information.service.gov.uk/'],['org','OpenStreetMap','https://www.openstreetmap.org/'],['org','GeoNames','https://www.geonames.org/'],['org','Google Earth','https://earth.google.com/']
 ];
+export function social(raw,ar){
+ const v=raw.trim().replace(/^@/,'');
+ if(!/^[a-zA-Z0-9_.-]{1,64}$/.test(v)||/^\.+$/.test(v))return [];
+ const variants=[...new Set([v,v.toLowerCase()])].map(s=>JSON.stringify(s)).join(' ');
+ const query='SELECT ?item ?property ?username ?itemLabel WHERE { VALUES ?property { wdt:P2003 wdt:P7085 wdt:P2002 } VALUES ?username { '+variants+' } ?item ?property ?username . SERVICE wikibase:label { bd:serviceParam wikibase:language "'+(ar?'ar,en':'en,ar')+'". } } LIMIT 12';
+ const api='https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query);
+ const specs=[];
+ for(const [property,platform,base] of [['P2003','Instagram','https://www.instagram.com/'],['P7085','TikTok','https://www.tiktok.com/@'],['P2002','X','https://x.com/']]){
+  specs.push({name:platform+' · Wikidata',api,manual:base+v,extract:x=>{
+   if(!Array.isArray(x.results?.bindings))throw Error();
+   return x.results.bindings.filter(r=>r.property?.value==='http://www.wikidata.org/prop/direct/'+property&&r.username?.value?.toLowerCase()===v.toLowerCase()&&/^https?:\/\/www\.wikidata\.org\/entity\/Q\d+$/.test(r.item?.value)).map(r=>[r.itemLabel?.value||v,'https://www.wikidata.org/wiki/'+r.item.value.split('/').pop(),base+r.username.value]);
+  }});
+ }
+ if(/^[\w.]{1,24}$/.test(v)&&!v.endsWith('.'))specs.splice(1,0,{name:'TikTok · oEmbed',api:'tiktok:'+v,manual:'https://www.tiktok.com/@'+v,extract:x=>{
+  if(!x.name||x.url!=='https://www.tiktok.com/@'+v)throw Error();
+  return [[x.name,x.url,'@'+v]];
+ }});
+ if(/^[a-z0-9-]{1,39}$/i.test(v))specs.push({name:'GitHub',api:'https://api.github.com/users/'+v,manual:'https://github.com/'+v,extract:p=>{
+  if(p.login?.toLowerCase()!==v.toLowerCase())throw Error();
+  return [[p.login,'https://github.com/'+v,[p.name,p.bio,(ar?'الموقع المعلن':'Listed location')+' — '+(p.location||(ar?'غير مذكور':'Unlisted')),(ar?'تاريخ التسجيل ':'Joined ')+p.created_at.slice(0,10),(ar?'المستودعات العامة ':'Public repositories ')+p.public_repos].filter(Boolean).join('\n')]];
+ }});
+ specs.push({name:'GitLab',api:'https://gitlab.com/api/v4/users?username='+encodeURIComponent(v),manual:'https://gitlab.com/'+v,extract:x=>x.filter(r=>r.username?.toLowerCase()===v.toLowerCase()).map(r=>[r.name||v,'https://gitlab.com/'+v,'@'+r.username])});
+ return specs;
+}
