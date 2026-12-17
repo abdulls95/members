@@ -7,8 +7,8 @@ import {existsSync,readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const chrome='/usr/bin/google-chrome';
-test('mobile studio loads, saves, executes in sandbox and inspects local input', {skip:!existsSync(chrome),timeout:30000},async t=>{
-  const dir=mkdtempSync(join(tmpdir(),'cornod-ui-'));
+test('OSINTAR mobile search and private cases', {skip:!existsSync(chrome),timeout:30000},async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'osintar-ui-'));
   let finish;
   const result=new Promise(resolve=>{finish=resolve;});
   const server=createServer((req,res)=>{
@@ -19,20 +19,22 @@ test('mobile studio loads, saves, executes in sandbox and inspects local input',
     }
     if(path==='/'){
       res.setHeader('Content-Type','text/html');
-      return res.end(readFileSync('index.html','utf8').replace('assets/js/app.js','smoke.js'));
+      return res.end(readFileSync('index.html','utf8').replace('os.js','smoke.js'));
     }
     if(path==='/smoke.js'){
       res.setHeader('Content-Type','text/javascript');
       return res.end(`
         const network=window.fetch;
-        let saved=false;
+        let record;
         window.fetch=async (url,options)=>{
           const s=String(url);
           if(s.includes('/token')) return Response.json({access_token:'fixture'});
+          if(s.includes('api.github.com'))return Response.json({login:'octocat',location:'Detroit',created_at:'2024-01-01',public_repos:5});
           if(s.includes('/user')) return Response.json({id:'fixture',email:'test@example.org'});
-          if(s.includes('/account_approvals')) return Response.json([{status:'owner'}]);
-          if(options.method==='POST') {saved=true;return Response.json([{name:'fuel.js',revision:'test'}]);}
-          return Response.json([]);
+          if(s.includes('/account_approvals'))return Response.json([{status:'owner'}]);
+          if(s.includes('dns.google'))return Response.json({Status:0,Answer:[{type:15,data:'10 mx.example.org'}]});
+          if(options.method==='POST')record={...JSON.parse(options.body),id:'fixture',updated_at:new Date().toISOString()};
+          return Response.json(record?[record]:[]);
         };
         const wait=async predicate=>{
           for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,40));}
@@ -40,28 +42,34 @@ test('mobile studio loads, saves, executes in sandbox and inspects local input',
         };
         const id=x=>document.getElementById(x);
         async function run(){
-          location.hash='#/studio';
-          await import('./assets/js/app.js');
-          id('signin-email').value='test@example.org';
-          id('signin-password').value='example-test';
-          id('password-submit').click();
-          await wait(()=>id('run-js'));
-          id('save-js').click();
-          await wait(()=>saved && !id('save-js').disabled);
-          id('run-js').click();
-          await wait(()=>id('log-js').textContent.includes('300.00'));
-          if(document.documentElement.scrollWidth>innerWidth+2) throw Error('horizontal overflow');
-          location.hash='#/osint';
-          await wait(()=>id('link-check'));
-          id('link-check').querySelector('input').value='https://example.org/?utm_source=test';
-          id('link-check').querySelector('button').click();
-          if(!id('link-check').innerText.includes('example.org'))throw Error('OSINT output');
+          location.hash='#user';
+          await import('./os.js');
+          await wait(()=>id('enter'));
+          id('mail').value='test@example.org';
+          id('pw').value='example-test';
+          id('enter').click();
+          await wait(()=>id('value'));
+          id('value').value='octocat';
+          id('search').requestSubmit();
+          await wait(()=>id('newtitle'));
+          if(!id('result').innerText.includes('Detroit'))throw Error('Location missing');
+          id('newtitle').value='First case';
+          id('entry').requestSubmit();
+          await wait(()=>id('proof1'));
+          if(!id('proof1').innerText.includes('Detroit'))throw Error('Case missing');
+          location.hash='#email';
+          await wait(()=>id('value'));
+          id('value').value='foo@example.org';
+          id('search').requestSubmit();
+          await wait(()=>id('result').innerText.includes('mx.example.org'));
+          id('lang').click();
+          if(document.documentElement.dir!=='ltr')throw Error('Language');
           return 'ok';
         }
         run().catch(e=>String(e)).then(x=>network('/result?'+encodeURIComponent(x)));
       `);
     }
-    if(!/^\/assets\/[a-zA-Z0-9_/-]+\.(css|js|html)$/.test(path)||!existsSync('.'+path)){res.statusCode=404;return res.end();}
+    if(!/^\/[a-zA-Z0-9_/-]+\.(css|js|html)$/.test(path)||!existsSync('.'+path)){res.statusCode=404;return res.end();}
     res.setHeader('Content-Type',path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html');
     res.end(readFileSync('.'+path));
   });

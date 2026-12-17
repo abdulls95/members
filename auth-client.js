@@ -1,4 +1,4 @@
-// CORNOD email + password / passwordless Auth client. A real Supabase Auth session, never an owner role.
+// OSINTAR email + password / passwordless Auth client. A real Supabase Auth session, never an owner role.
 // Tokens stay only in memory: a page reload requires a new email sign-in.
 // Public publishable keys are OK in client code. Privileged keys are forbidden.
 import { AUTH } from './auth-config.js';
@@ -80,7 +80,7 @@ export async function updatePassword(password, fetchImpl = fetch) {
 export async function requestEmailLogin(email, fetchImpl = fetch) {
   const normalized = String(email).trim().toLowerCase();
   if (!validateEmail(normalized)) throw new Error('INVALID_EMAIL');
-  // Public sign-up creates an Auth identity, not CORNOD tenant membership.
+  // Public sign-up creates an Auth identity, not approval.
   // Only a separately verified trusted service can grant tenant/owner access.
   await request('/otp?redirect_to=' + encodeURIComponent(AUTH.redirectUrl), {
     method: 'POST',

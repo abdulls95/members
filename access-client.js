@@ -1,4 +1,4 @@
-// CORNOD account approval: Supabase table policies, NOT client roles, decide access.
+// OSINTAR account approval: Supabase table policies, NOT client roles, decide access.
 // The status shown here is only a UI gate. Any future private API must recheck it.
 import { AUTH } from './auth-config.js';
 import { getSignedInUser, getAccessToken, onAuthChange } from './auth-client.js';
