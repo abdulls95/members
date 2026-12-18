@@ -4,7 +4,7 @@
 (function(){
  const app=document.createElement('script');
  const base=document.documentElement.dataset.start==='portfolio'?'../':'./';
- app.src=base+'tukhum.js?refresh='+Date.now();
+ app.src=base+'tukhum-1.5.js?refresh='+Date.now();
  app.onerror=function(){
   const box=document.getElementById('loading');
   box.textContent='تعذّر تحميل الموقع. تأكد من اتصالك بالإنترنت. ';
